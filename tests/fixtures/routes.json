@@ -1,0 +1,5 @@
+[
+  {"method":"GET","path":"/health/live","public":true},
+  {"method":"GET","path":"/api/v1/objectives"},
+  {"method":"POST","path":"/api/v1/objectives"}
+]

@@ -1,0 +1,51 @@
+# Override the notification deployment with a second, isolated service pair.
+# Paths resolve relative to the first Compose file (notification-service).
+services:
+  okr-service:
+    image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+    user: "${PMF_USER:-10001:10001}"
+    networks: [okr]
+    command: ["python", "-B", "/api.py"]
+    volumes:
+      - ../auth-sidecar/tests/fixtures/api.py:/api.py:ro
+      - ${PMF_KEY_DIR:?}/ca/ca.crt:/etc/pmf/ca.crt:ro
+      - ${PMF_KEY_DIR:?}/okr-service/server.crt:/etc/pmf/server.crt:ro
+      - ${PMF_KEY_DIR:?}/okr-service/server.key:/etc/pmf/server.key:ro
+  okr-envoy:
+    user: "${PMF_USER:-10001:10001}"
+    image: ${SIDECAR_IMAGE:-pmf-auth-sidecar:1.0.0}
+    depends_on: [okr-service]
+    networks: [okr]
+    environment:
+      APP_ENV: development
+      JWT_ISSUER: pmf-auth-dev
+      JWT_AUDIENCE: okr-service
+      JWT_KEY_ID: pmf-auth-dev-01
+      JWT_MAX_LIFETIME: 15m
+      JWT_CLOCK_SKEW: 30s
+      JWT_MAX_HEADER_BYTES: "4096"
+      UPSTREAM_URL: https://okr-service:8101
+    volumes:
+      - ../auth-sidecar/tests/fixtures/routes.json:/etc/pmf/routes.json:ro
+      - ${PMF_KEY_DIR:?}/jwt/jwks.json:/etc/pmf/jwks.json:ro
+      - ${PMF_KEY_DIR:?}/ca/ca.crt:/etc/pmf/ca.crt:ro
+      - ${PMF_KEY_DIR:?}/okr-service/client.crt:/etc/pmf/client.crt:ro
+      - ${PMF_KEY_DIR:?}/okr-service/client.key:/etc/pmf/client.key:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/pmf", "health"]
+      interval: 2s
+      timeout: 4s
+      retries: 10
+  verify:
+    image: golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+    profiles: [tools]
+    networks: [proxy, okr]
+    user: "${PMF_USER:-10001:10001}"
+    environment: {GOCACHE: /tmp/cache, HOME: /tmp}
+    working_dir: /src
+    command: ["go", "test", "-count=1", "-tags=integration", "-v", "./tests/...", "./cmd/..."]
+    volumes:
+      - ../auth-sidecar:/src:ro
+      - ${PMF_KEY_DIR:?}:/keys:ro
+networks:
+  okr:
