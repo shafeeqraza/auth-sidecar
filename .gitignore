@@ -5,3 +5,6 @@
 *.crt
 __pycache__/
 *.exe
+
+/coverage.out
+/coverage.html

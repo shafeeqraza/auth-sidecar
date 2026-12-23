@@ -7,13 +7,18 @@ local function integer(n)
   return type(n)=="number" and n==math.floor(n)
 end
 
+local function valid_times(claims, now)
+  if not integer(claims.iat) or not integer(claims.exp) or claims.exp<=claims.iat or claims.exp-claims.iat>lifetime
+    or claims.iat>now+skew or now-claims.iat>lifetime+skew or now>=claims.exp+skew then return false end
+  if claims.nbf~=nil and (not integer(claims.nbf) or claims.nbf>now+skew) then return false end
+  return true
+end
+
 local function identity(jwt,now)
   if not jwt or not jwt.header or not jwt.payload then return end
   local h,p = jwt.header,jwt.payload
   if h.alg~="RS256" or h.typ~="JWT" or h.kid~=kid then return end
-  if not integer(p.iat) or not integer(p.exp) or p.exp<=p.iat or p.exp-p.iat>lifetime
-    or p.iat>now+skew or now-p.iat>lifetime+skew or now>=p.exp+skew then return end
-  if p.nbf~=nil and (not integer(p.nbf) or p.nbf>now+skew) then return end
+  if not valid_times(p, now) then return end
   if type(p.sub)~="string" then return end
   local kind,id = p.sub:match("^(%a+):([%w._@%-]+)$")
   if kind~="user" and kind~="service" then return end

@@ -1,11 +1,11 @@
-package main
+package bootstrap
 
 import "testing"
 
 func TestRoutes(t *testing.T) {
-	health := route{"GET", "/health/live", true}
-	api := route{"GET", "/a/{id}", false}
-	for _, invalid := range []route{{"POST", "/", true}, {"GET", "/secret", true}, {"GET", "/../secret", false}, {"GET", "/a?path", false}, health} {
+	health := route{Method: "GET", Path: "/health/live", Public: true}
+	api := route{Method: "GET", Path: "/a/{id}", Public: false}
+	for _, invalid := range []route{{Method: "POST", Path: "/", Public: true}, {Method: "GET", Path: "/secret", Public: true}, {Method: "GET", Path: "/../secret", Public: false}, {Method: "GET", Path: "/a?path", Public: false}, health} {
 		if _, err := compileRoutes([]route{health, invalid}, true); err == nil {
 			t.Errorf("accepted %+v", invalid)
 		}

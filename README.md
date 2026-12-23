@@ -4,6 +4,8 @@ One Linux image verifies access tokens for HTTP services in any language. Each r
 
 **1.0.0 is for local integration.** Production mode currently exposes only configured health paths. The development issuer, local CA and static signing key must stay out of production.
 
+Follow [a notification POST from port 8001 to the Go response](https://github.com/shafeeqraza/go-notification-microservice/blob/main/docs/request-walkthrough.md). With both checkouts available offline, open `../notification-service/docs/request-walkthrough.md`. For the sidecar alone, start with [the filter execution order](docs/architecture.md#trace-a-protected-post).
+
 ## Build and verify
 
 Run from this directory with Go 1.27.4, Python 3.10+ and Docker Compose using Linux containers. Integration tests expect the sibling `../notification-service` checkout. The image itself builds independently.
@@ -51,3 +53,6 @@ Configure the client with a token for its destination audience. Return 401 for m
 Build once in the release job and pass `SIDECAR_IMAGE` to the test harness to check the exact candidate. After review, tag that same artifact with its semantic version, publish through the approved registry and pin the registry digest in each deployment. A local image ID is distinct from a registry manifest digest. Roll out to one replica first, compare readiness, latency and authentication errors, and restore the previous digest with its matching config and keys if needed. Use a major version for incompatible changes to the header or trust contract.
 
 Future production work includes managed certificates, remote JWKS refresh and rotation tests, audience-specific tokens from the Auth Service and possible ML-DSA integration. Preserve the same application identity headers.
+
+
+See the [architecture](docs/architecture.md), [contributor rules](AGENTS.md) and [test results](test.md).

@@ -8,9 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 class API(BaseHTTPRequestHandler):
     attempts = 0
 
-    def do_POST(self):
+    def has_sidecar_identity(self):
         cert = self.connection.getpeercert()
-        if cert["subjectAltName"] != (("URI", "spiffe://pmf.dev/okr-service/envoy"),):
+        return cert["subjectAltName"] == (("URI", "spiffe://pmf.dev/okr-service/envoy"),)
+
+    def do_POST(self):
+        if not self.has_sidecar_identity():
             return self.send_error(403)
         if self.headers.get_all("X-PMF-Scopes") != ["objectives:write"]:
             return self.send_error(403)
@@ -22,8 +25,7 @@ class API(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        cert = self.connection.getpeercert()
-        if cert["subjectAltName"] != (("URI", "spiffe://pmf.dev/okr-service/envoy"),):
+        if not self.has_sidecar_identity():
             return self.send_error(403)
         if self.path == "/health/live":
             if any(k.lower().startswith("x-pmf-") or k.lower() == "authorization" for k in self.headers):

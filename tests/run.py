@@ -19,7 +19,7 @@ def run():
         env = dict(os.environ, COMPOSE_PROJECT_NAME=project, APP_ENV="development",
                    PMF_KEY_DIR=Path(tmp).as_posix(), JWT_KEY_ID="pmf-auth-dev-01",
                    NOTIFICATION_ALLOWED_SENDERS="okr-service", ENVOY_PORT="0",
-                   SIDECAR_IMAGE=image, NOTIFICATION_IMAGE="pmf-notification:stage04")
+                   SIDECAR_IMAGE=image, NOTIFICATION_IMAGE=f"{project}-notification")
         if os.name == "posix" and not os.getuid():
             os.chown(tmp, 10001, 10001)
         elif os.name == "posix":

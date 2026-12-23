@@ -3,3 +3,4 @@
 !cmd/render/**
 !filters/**
 !config/**
+!internal/**
