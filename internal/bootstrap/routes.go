@@ -23,7 +23,7 @@ func compileRoutes(list []route, dev bool) ([]object, error) {
 		if !r.Valid() || slices.Contains(methods[r.Path], r.Method) {
 			return nil, errors.New("invalid route or public exception")
 		}
-		if !dev && !health {
+		if !dev && !health && !r.Production {
 			continue
 		}
 		mode := "protected"

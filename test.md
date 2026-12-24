@@ -1,5 +1,13 @@
 # Auth Sidecar test results
 
+## Sidecar 1.1.0 · 2026-12-24
+
+- PASS on Go 1.27.4 for module verification, unit and architecture tests, vet, build and Linux race checks. [TestProtectedProductionOptIn](internal/bootstrap/main_test.go) checks that production business traffic requires an opted-in protected method.
+- PASS for [the two-consumer harness](tests/run.py) using disposable credentials, PostgreSQL 17 and no broker. The Go integration package passed in 21.462 s. Tested offline startup, database recovery, durable POST, a production-mode restart, identical receipt on replay, 401 and 403 for disallowed senders, 405 for the development-only GET on the POST path and disabled production token generation.
+- The initial smoke check with 1.0.0 returned 404 for the production POST. Version 1.1.0 passed using the explicit route opt-in. The tests use local credentials and do not establish production trust.
+
+## Historical 1.0.0 results
+
 Run on 2026-12-23 using Go 1.27.4. Unit run elapsed 24.6s. 71 leaf cases or harness checks passed. Elapsed times are in seconds. [Test commands and prerequisites](docs/testing.md).
 
 ## Results

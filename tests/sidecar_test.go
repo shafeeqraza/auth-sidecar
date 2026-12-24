@@ -124,7 +124,7 @@ func TestConsumers(t *testing.T) {
 		method, path  string
 		user, service int
 	}{
-		{"GET", "", 200, 403}, {"GET", "/unread-count", 200, 403}, {"PATCH", "/123/read", 200, 403}, {"PATCH", "/read-all", 200, 403}, {"POST", "", 403, 202},
+		{"GET", "", 200, 403}, {"GET", "/unread-count", 200, 403}, {"PATCH", "/123/read", 200, 403}, {"PATCH", "/read-all", 200, 403}, {"POST", "", 403, 415},
 	} {
 		call(t, tc.method, inbox+tc.path, user, "", tc.user)
 		call(t, tc.method, inbox+tc.path, sender, "", tc.service)
@@ -134,10 +134,10 @@ func TestConsumers(t *testing.T) {
 	call(t, "GET", inbox, other, "", 401)
 	call(t, "GET", objectives, user, "", 401)
 	call(t, "GET", inbox, user, "", 200, "X-PMF-Principal-Type", "service", "X-PMF-Principal-ID", "other")
-	call(t, "POST", inbox, sender, `{"source_service":"other"}`, 400)
+	call(t, "POST", inbox, sender, `{"source_service":"other"}`, 400, "Content-Type", "application/json", "Idempotency-Key", "invalid")
 	call(t, "POST", inbox, user, "", 403, "X-PMF-Principal-Type", "service", "X-PMF-Principal-ID", "okr-service", "X-PMF-Scopes", "notifications:send")
 	call(t, "POST", inbox, sender, strings.Repeat("a", 65537), 413)
-	call(t, "POST", inbox, sender, `{"recipient_id":"u-42"}`, 202, "Idempotency-Key", "abc")
+	call(t, "POST", inbox, sender, `{"recipient_id":"u-42","subject":"Title","body":"hello","channels":[],"type":"example"}`, 202, "Idempotency-Key", "abc", "Content-Type", "application/json")
 	call(t, "POST", inbox, sign(t, key, fields{"sub": "service:unknown", "scope": "notifications:send"}), "", 403)
 	call(t, "POST", inbox, sign(t, key, fields{"sub": "service:okr-service", "scope": "notifications:send-other"}), "", 403)
 	call(t, "GET", inbox, sign(t, key, fields{"scope": nil}), "", 403)

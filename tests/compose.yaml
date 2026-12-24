@@ -13,7 +13,7 @@ services:
       - ${PMF_KEY_DIR:?}/okr-service/server.key:/etc/pmf/server.key:ro
   okr-envoy:
     user: "${PMF_USER:-10001:10001}"
-    image: ${SIDECAR_IMAGE:-pmf-auth-sidecar:1.0.0}
+    image: ${SIDECAR_IMAGE:-pmf-auth-sidecar:1.1.0}
     depends_on: [okr-service]
     networks: [okr]
     environment:

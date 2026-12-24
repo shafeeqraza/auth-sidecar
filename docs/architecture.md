@@ -5,7 +5,7 @@ The render command starts the bootstrap service. It loads deployment settings an
 ## Follow startup and a request
 
 1. [The command](../cmd/render/main.go) handles the Docker health probe or calls the bootstrap service.
-2. [Settings](../internal/bootstrap/settings.go) reads environment variables, the JWKS and route files. [Route policy](../internal/policy/route.go) checks method, path and public access.
+2. [Settings](../internal/bootstrap/settings.go) reads environment variables, the JWKS and route files. [Route policy](../internal/policy/route.go) checks method, path and public access. Outside development, health routes remain available and protected methods require `"production":true`. This flag cannot expose a public greeting.
 3. [Startup](../internal/bootstrap/envoy.go) renders the template and validates the file before launching Envoy. Its tests supply validation and launch functions to exercise failures.
 4. [Header sanitization](../filters/sanitize.lua) runs before the native JWT filter. [Identity extraction](../filters/identity.lua) translates verified claims for the application. [The template](../config/envoy.yaml.tmpl) defines that order and configures mTLS.
 

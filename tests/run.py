@@ -14,11 +14,12 @@ API = ROOT.parent / "notification-service"
 
 def run():
     project = "pmf-auth-test-" + secrets.token_hex(4)
-    image = os.getenv("SIDECAR_IMAGE", "pmf-auth-sidecar:1.0.0")
+    image = os.getenv("SIDECAR_IMAGE", "pmf-auth-sidecar:1.1.0")
     with tempfile.TemporaryDirectory(prefix=project) as tmp:
         env = dict(os.environ, COMPOSE_PROJECT_NAME=project, APP_ENV="development",
                    PMF_KEY_DIR=Path(tmp).as_posix(), JWT_KEY_ID="pmf-auth-dev-01",
-                   NOTIFICATION_ALLOWED_SENDERS="okr-service", ENVOY_PORT="0",
+                   NOTIFICATION_ALLOWED_SENDERS="okr-service", ENVOY_PORT="0", POSTGRES_PORT="0",
+                   NOTIFICATION_STORAGE_BYTES="1073741824",
                    SIDECAR_IMAGE=image, NOTIFICATION_IMAGE=f"{project}-notification")
         if os.name == "posix" and not os.getuid():
             os.chown(tmp, 10001, 10001)
@@ -38,9 +39,11 @@ def run():
             cid = compose("ps", "-q", service, capture=True)
             return json.loads(subprocess.check_output(["docker", "inspect", cid]))[0]
 
-        def request(path, status, token=None):
+        def request(path, status, token=None, data=None):
             headers = {"Authorization": "Bearer " + token} if token else {}
-            req = urllib.request.Request("http://" + address + path, headers=headers)
+            if data:
+                headers.update({"Idempotency-Key": "stage05", "Content-Type": "application/json"})
+            req = urllib.request.Request("http://" + address + path, headers=headers, data=data)
             try:
                 response = urllib.request.urlopen(req, timeout=6)
             except urllib.error.HTTPError as err:
@@ -49,12 +52,26 @@ def run():
                 if response.status != status:
                     raise RuntimeError(f"{path} returned {response.status}, expected {status}")
 
+                if status == 202:
+                    return json.load(response)["notification_id"]
+
         compose("config", "--quiet")
         try:
-            compose("build", "--quiet", "devkeys", "devtoken", "notification-service")
+            compose("build", "--quiet", "devkeys", "devtoken", "notification-service", "migrate")
             compose("run", "--rm", "devkeys", "notification-service", "okr-service")
             compose("up", "-d", "--wait", "envoy", "okr-envoy")
             address = compose("port", "envoy", "8001", capture=True)
+            sender = compose("run", "--rm", "devtoken", "service", "okr-service", capture=True)
+            body = json.dumps(dict(recipient_id="u-42", type="okr.test", subject="Test", body="Hello",
+                                   email="test@example.org", channels=["email", "push"])).encode()
+            request("/health/live", 200)
+            request("/health/ready", 503)
+            request("/api/v1/notifications", 503, sender, body)
+            compose("up", "-d", "--wait", "postgres")
+            compose("run", "--rm", "bootstrap")
+            compose("run", "--rm", "migrate", "up")
+            request("/health/ready", 200)
+            receipt = request("/api/v1/notifications", 202, sender, body)
             digest = inspect("envoy")["Image"]
             if inspect("okr-envoy")["Image"] != digest:
                 raise RuntimeError("different sidecar builds")
@@ -66,7 +83,7 @@ def run():
             request("/api/v1/notifications", 200, token)
             compose("run", "--rm", "verify")
             logs = compose("logs", "--no-color", "envoy", "okr-envoy", "notification-service", capture=True)
-            if any(s in logs for s in (token, "Bearer ", "u-42", "PRIVATE KEY", "notifications:send")):
+            if any(s in logs for s in (token, sender, "test@example.org", "Bearer ", "u-42", "PRIVATE KEY", "notifications:send")):
                 raise RuntimeError("credential or private claim in log")
             compose("stop", "notification-service")
             request("/health/ready", 503)
@@ -74,8 +91,12 @@ def run():
             compose("up", "-d", "--wait", "envoy")
             address = compose("port", "envoy", "8001", capture=True)
             request("/health/live", 200)
-            request("/health/ready", 503)
-            request("/api/v1/notifications", 404, token)
+            request("/health/ready", 200)
+            request("/api/v1/notifications", 405, token)
+            request("/api/v1/notifications", 401, None, body)
+            request("/api/v1/notifications", 403, token, body)
+            if not receipt or request("/api/v1/notifications", 202, sender, body) != receipt:
+                raise RuntimeError("lost committed receipt across restart")
             if compose("run", "--rm", "devtoken", "user", check=False) == 0:
                 raise RuntimeError("production issued a credential")
             env["APP_ENV"] = "development"
@@ -84,7 +105,7 @@ def run():
             request("/api/v1/notifications", 200, token)
             print("PASS: cross-language authentication, isolation, outage and production checks")
         finally:
-            compose("down", "--timeout", "10")
+            compose("down", "--timeout", "10", "--volumes")
 
 
 if __name__ == "__main__":

@@ -8,9 +8,10 @@ import (
 
 // Route describes one method and path exposed by a consumer.
 type Route struct {
-	Method string `json:"method"`
-	Path   string `json:"path"`
-	Public bool   `json:"public"`
+	Method     string `json:"method"`
+	Path       string `json:"path"`
+	Public     bool   `json:"public"`
+	Production bool   `json:"production,omitempty"`
 }
 
 var pathRE = regexp.MustCompile(`^/(([a-zA-Z0-9._~-]+|\{id\})(/([a-zA-Z0-9._~-]+|\{id\}))*)?$`)
@@ -26,5 +27,5 @@ func (r Route) Valid() bool {
 	if !r.Public {
 		return true
 	}
-	return r.Method == "GET" && slices.Contains([]string{"/", "/health/live", "/health/ready"}, r.Path)
+	return !r.Production && r.Method == "GET" && slices.Contains([]string{"/", "/health/live", "/health/ready"}, r.Path)
 }

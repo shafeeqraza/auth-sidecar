@@ -2,7 +2,7 @@
 
 One Linux image verifies access tokens for HTTP services in any language. Each replica gets its own Envoy instance, expected audience, route list and mTLS identity. All runtime JWT verification lives here. Backends implement their own permissions and data ownership.
 
-**1.0.0 is for local integration.** Production mode currently exposes only configured health paths. The development issuer, local CA and static signing key must stay out of production.
+**1.1.0** keeps production routes limited to health paths unless a protected method explicitly sets `"production":true`. The notification POST opts in. Public business routes remain prohibited. The development issuer, local CA and static signing key must stay out of production.
 
 Follow [a notification POST from port 8001 to the Go response](https://github.com/shafeeqraza/go-notification-microservice/blob/main/docs/request-walkthrough.md). With both checkouts available offline, open `../notification-service/docs/request-walkthrough.md`. For the sidecar alone, start with [the filter execution order](docs/architecture.md#trace-a-protected-post).
 
@@ -13,11 +13,11 @@ Run from this directory with Go 1.27.4, Python 3.10+ and Docker Compose using Li
 ```sh
 go test ./...
 go vet ./...
-docker build -t pmf-auth-sidecar:1.0.0 .
+docker build -t pmf-auth-sidecar:1.1.0 .
 python tests/run.py
 ```
 
-The harness builds the Go API and test tools. It creates temporary keys, uses isolated Compose networks and a random loopback port, and runs the same image ID with a Go API and a small Python API. It exercises credentials, header handling, service permissions, mTLS, errors, timeouts and production route isolation. It tears down the test project and generated keys. No registry, gateway, identity provider, database or message broker is required.
+The harness builds the Go API and test tools. It creates temporary keys, uses isolated Compose networks and a random loopback port, and runs the same image ID with a Go API and a small Python API. It exercises credentials, header handling, service permissions, mTLS, errors, timeouts and production route isolation. It tears down the test project and generated keys. The harness starts its own temporary PostgreSQL 17 database and checks recovery without a broker.
 
 ## Add a consumer
 
