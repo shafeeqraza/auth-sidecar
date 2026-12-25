@@ -1,6 +1,8 @@
 # Override the notification deployment with a second, isolated service pair.
 # Paths resolve relative to the first Compose file (notification-service).
 services:
+  postgres:
+    command: ["postgres", "-c", "cluster_name=${COMPOSE_PROJECT_NAME:?}"]
   okr-service:
     image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
     user: "${PMF_USER:-10001:10001}"
@@ -41,7 +43,7 @@ services:
     profiles: [tools]
     networks: [proxy, okr]
     user: "${PMF_USER:-10001:10001}"
-    environment: {GOCACHE: /tmp/cache, HOME: /tmp}
+    environment: {GOCACHE: /tmp/cache, HOME: /tmp, PMF_TEST_PROJECT: "${COMPOSE_PROJECT_NAME:?}"}
     working_dir: /src
     command: ["go", "test", "-count=1", "-tags=integration", "-v", "./tests/...", "./cmd/..."]
     volumes:

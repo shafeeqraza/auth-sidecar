@@ -24,6 +24,15 @@ import (
 const inbox = "http://envoy:8001/api/v1/notifications"
 const objectives = "http://okr-envoy:8001/api/v1/objectives"
 
+func TestMain(m *testing.M) {
+	marker, err := os.ReadFile("/keys/test-project")
+	if err != nil || !strings.HasPrefix(string(marker), "pmf-auth-test-") || string(marker) != os.Getenv("PMF_TEST_PROJECT") {
+		println("Use python tests/run.py to create an isolated test project")
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
+
 func loadKey(t *testing.T) *rsa.PrivateKey {
 	data, err := os.ReadFile("/keys/jwt/auth-private.pem")
 	if err != nil {

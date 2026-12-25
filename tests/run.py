@@ -13,10 +13,10 @@ API = ROOT.parent / "notification-service"
 
 
 def run():
-    project = "pmf-auth-test-" + secrets.token_hex(4)
+    project = "pmf-auth-test-" + secrets.token_hex(16)
     image = os.getenv("SIDECAR_IMAGE", "pmf-auth-sidecar:1.1.0")
     with tempfile.TemporaryDirectory(prefix=project) as tmp:
-        env = dict(os.environ, COMPOSE_PROJECT_NAME=project, APP_ENV="development",
+        env = dict({k: v for k, v in os.environ.items() if k.upper() in {"PROGRAMFILES","PROGRAMFILES(X86)","PROGRAMDATA","PROGRAMW6432","COMSPEC","PATH","SYSTEMROOT","HOME","USERPROFILE","APPDATA","LOCALAPPDATA","TEMP","TMP","TMPDIR","WINDIR","PATHEXT"}}, COMPOSE_PROJECT_NAME=project, APP_ENV="development",
                    PMF_KEY_DIR=Path(tmp).as_posix(), JWT_KEY_ID="pmf-auth-dev-01",
                    NOTIFICATION_ALLOWED_SENDERS="okr-service", ENVOY_PORT="0", POSTGRES_PORT="0",
                    NOTIFICATION_STORAGE_BYTES="1073741824",
@@ -28,8 +28,11 @@ def run():
         for name in ("POSTGRES", "MIGRATION", "DB", "RABBITMQ"):
             env[name+"_PASSWORD"] = secrets.token_hex(24)
 
+        endpoint = subprocess.check_output(["docker","context","inspect","--format","{{.Endpoints.docker.Host}}"], env=env, text=True).strip()
+        if not endpoint.startswith(("npipe://", "unix:///")):
+            raise RuntimeError("Local Docker required")
         def compose(*args, capture=False, check=True):
-            cmd = ["docker", "compose", "--env-file", ".env.example", "-f", "compose.yaml",
+            cmd = ["docker", "compose", "-p", project, "--env-file", ".env.example", "-f", "compose.yaml",
                    "-f", "../auth-sidecar/tests/compose.yaml", *args]
             result = subprocess.run(cmd, cwd=API, env=env, text=True, check=check,
                                     stdout=subprocess.PIPE if capture else None)
@@ -37,7 +40,10 @@ def run():
 
         def inspect(service):
             cid = compose("ps", "-q", service, capture=True)
-            return json.loads(subprocess.check_output(["docker", "inspect", cid]))[0]
+            resource = json.loads(subprocess.check_output(["docker", "inspect", cid], env=env))[0]
+            if resource["Config"]["Labels"]["com.docker.compose.project"] != project:
+                raise RuntimeError("Test resource ownership mismatch")
+            return resource
 
         def request(path, status, token=None, data=None):
             headers = {"Authorization": "Bearer " + token} if token else {}
@@ -45,7 +51,7 @@ def run():
                 headers.update({"Idempotency-Key": "stage05", "Content-Type": "application/json"})
             req = urllib.request.Request("http://" + address + path, headers=headers, data=data)
             try:
-                response = urllib.request.urlopen(req, timeout=6)
+                response = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=6)
             except urllib.error.HTTPError as err:
                 response = err
             with response:
@@ -56,6 +62,7 @@ def run():
                     return json.load(response)["notification_id"]
 
         compose("config", "--quiet")
+        Path(tmp, "test-project").write_text(project, encoding="ascii")
         try:
             compose("build", "--quiet", "devkeys", "devtoken", "notification-service", "migrate")
             compose("run", "--rm", "devkeys", "notification-service", "okr-service")
@@ -68,6 +75,12 @@ def run():
             request("/health/ready", 503)
             request("/api/v1/notifications", 503, sender, body)
             compose("up", "-d", "--wait", "postgres")
+            db = inspect("postgres")
+            if not all(m["Type"] == "volume" and m["Name"].startswith(project + "_") for m in db["Mounts"]):
+                raise RuntimeError("Unverified database volume")
+            marker = compose("exec", "-T", "postgres", "psql", "-XAt", "-U", "pmf", "-d", "pmf_master_db", "-c", "show cluster_name", capture=True)
+            if marker != project:
+                raise RuntimeError("Unverified test database")
             compose("run", "--rm", "bootstrap")
             compose("run", "--rm", "migrate", "up")
             request("/health/ready", 200)

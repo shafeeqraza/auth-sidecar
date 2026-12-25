@@ -1,5 +1,9 @@
 # Auth Sidecar test results
 
+## Test isolation · 2026-12-25
+
+PASS. The Go suite and Python two-consumer integration harness passed with a fresh Compose project, generated credentials, local endpoint checks, database identity verification and a matching verifier marker. The harness exercised authentication, isolation, database outage and production-mode restart.
+
 ## Sidecar 1.1.0 · 2026-12-24
 
 - PASS on Go 1.27.4 for module verification, unit and architecture tests, vet, build and Linux race checks. [TestProtectedProductionOptIn](internal/bootstrap/main_test.go) checks that production business traffic requires an opted-in protected method.
