@@ -1,5 +1,7 @@
 # PMF authentication sidecar
 
+See the [technical design](docs/technical-design.md) for the request flow, identity headers, route policy and deployment limits.
+
 One Linux image verifies access tokens for HTTP services in any language. Each replica gets its own Envoy instance, expected audience, route list and mTLS identity. All runtime JWT verification lives here. Backends implement their own permissions and data ownership.
 
 **1.2.0** reads gateway durations once at startup. Recreate Envoy after changing its environment. Existing deployments inherit the original defaults. Use a positive Go duration between 1 ms and 24 hours.

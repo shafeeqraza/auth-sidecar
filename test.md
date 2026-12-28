@@ -1,5 +1,10 @@
 # Auth Sidecar test results
 
+## Technical design verification · 2026-12-28
+
+- PASS. Go unit and architecture tests passed. The [isolated suite](tests/run.py) verified the same sidecar image with Go and Python consumers, including authentication, mTLS, outage and production restart checks. The Go verifier took 22.093 s.
+- PASS. The [technical design](docs/technical-design.md) diagram rendered in light and dark themes using VS Code's bundled Mermaid renderer.
+
 ## GitHub Actions CI · 2026-12-28
 
 - PASS locally. Actionlint v1.7.9 validated the [workflow](.github/workflows/ci.yml). Module verification, integration-tagged vet, unit and architecture tests, Go build and Docker build passed.
