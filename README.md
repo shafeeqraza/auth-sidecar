@@ -2,7 +2,7 @@
 
 One Linux image verifies access tokens for HTTP services in any language. Each replica gets its own Envoy instance, expected audience, route list and mTLS identity. All runtime JWT verification lives here. Backends implement their own permissions and data ownership.
 
-**1.1.0** keeps production routes limited to health paths unless a protected method explicitly sets `"production":true`. The notification POST opts in. Public business routes remain prohibited. The development issuer, local CA and static signing key must stay out of production.
+**1.1.0** keeps production routes limited to health paths unless a protected method explicitly sets `"production":true`. The notification POST and four authenticated inbox routes opt in. Public business routes remain prohibited. The development issuer, local CA and static signing key must stay out of production.
 
 Follow [a notification POST from port 8001 to the Go response](https://github.com/shafeeqraza/go-notification-microservice/blob/main/docs/request-walkthrough.md). With both checkouts available offline, open `../notification-service/docs/request-walkthrough.md`. For the sidecar alone, start with [the filter execution order](docs/architecture.md#trace-a-protected-post).
 

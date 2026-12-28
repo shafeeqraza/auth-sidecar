@@ -133,7 +133,7 @@ func TestConsumers(t *testing.T) {
 		method, path  string
 		user, service int
 	}{
-		{"GET", "", 200, 403}, {"GET", "/unread-count", 200, 403}, {"PATCH", "/123/read", 200, 403}, {"PATCH", "/read-all", 200, 403}, {"POST", "", 403, 415},
+		{"GET", "", 200, 403}, {"GET", "/unread-count", 200, 403}, {"PATCH", "/123/read", 400, 403}, {"PATCH", "/read-all", 400, 403}, {"POST", "", 403, 415},
 	} {
 		call(t, tc.method, inbox+tc.path, user, "", tc.user)
 		call(t, tc.method, inbox+tc.path, sender, "", tc.service)
@@ -146,11 +146,29 @@ func TestConsumers(t *testing.T) {
 	call(t, "POST", inbox, sender, `{"source_service":"other"}`, 400, "Content-Type", "application/json", "Idempotency-Key", "invalid")
 	call(t, "POST", inbox, user, "", 403, "X-PMF-Principal-Type", "service", "X-PMF-Principal-ID", "okr-service", "X-PMF-Scopes", "notifications:send")
 	call(t, "POST", inbox, sender, strings.Repeat("a", 65537), 413)
-	call(t, "POST", inbox, sender, `{"recipient_id":"u-42","subject":"Title","body":"hello","channels":[],"type":"example"}`, 202, "Idempotency-Key", "abc", "Content-Type", "application/json")
+	created := call(t, "POST", inbox, sender, `{"recipient_id":"u-42","subject":"Title","body":"hello","channels":[],"type":"example"}`, 202, "Idempotency-Key", "abc", "Content-Type", "application/json")
+	var receipt struct {
+		ID string `json:"notification_id"`
+	}
+	var page struct {
+		Cutoff string `json:"cutoff"`
+	}
+	if json.Unmarshal([]byte(created), &receipt) != nil || receipt.ID == "" ||
+		json.Unmarshal([]byte(call(t, "GET", inbox, user, "", 200)), &page) != nil || page.Cutoff == "" {
+		t.Fatal("missing notification ID or inbox cutoff")
+	}
+	path := inbox + "/" + receipt.ID + "/read"
+	call(t, "PATCH", path, sign(t, key, fields{"sub": "user:other"}), "", 404)
+	call(t, "PATCH", path, user, "", 200)
+	body, err := json.Marshal(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call(t, "PATCH", inbox+"/read-all", user, string(body), 200, "Content-Type", "application/json")
 	call(t, "POST", inbox, sign(t, key, fields{"sub": "service:unknown", "scope": "notifications:send"}), "", 403)
 	call(t, "POST", inbox, sign(t, key, fields{"sub": "service:okr-service", "scope": "notifications:send-other"}), "", 403)
 	call(t, "GET", inbox, sign(t, key, fields{"scope": nil}), "", 403)
-	call(t, "GET", inbox+"?user_id=other", user, "", 200)
+	call(t, "GET", inbox+"?user_id=other", user, "", 400)
 	result := call(t, "GET", objectives+"?a=1", other, "", 200, "X-PMF-Principal-ID", "forged", "X-PMF-Fake", "forged", "X-PMF-Scopes", "bad", "Idempotency-Key", "abc")
 	var m map[string]string
 	if json.Unmarshal([]byte(result), &m) != nil || m["id"] != "u-42" || m["key"] != "abc" || m["path"] != "/api/v1/objectives?a=1" {

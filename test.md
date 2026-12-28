@@ -1,5 +1,9 @@
 # Auth Sidecar test results
 
+## Stage 08 inbox compatibility · 2026-12-28
+
+PASS. Go unit and architecture tests, integration-tagged vet and the [isolated two-consumer Compose suite](tests/run.py). The [Go verifier](tests/sidecar_test.go) passed in 21.300 s. It exercised both read-state routes with a real notification ID and server cutoff, verified 404 for another user and 400 for query overrides. After switching to production mode with the temporary test issuer, the harness verified 401 for anonymous listing, 200 for authenticated listing and unread count, and the original receipt on POST replay. Production token generation remained disabled.
+
 ## Test isolation · 2026-12-25
 
 PASS. The Go suite and Python two-consumer integration harness passed with a fresh Compose project, generated credentials, local endpoint checks, database identity verification and a matching verifier marker. The harness exercised authentication, isolation, database outage and production-mode restart.

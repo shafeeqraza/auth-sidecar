@@ -105,7 +105,9 @@ def run():
             address = compose("port", "envoy", "8001", capture=True)
             request("/health/live", 200)
             request("/health/ready", 200)
-            request("/api/v1/notifications", 405, token)
+            request("/api/v1/notifications", 401)
+            request("/api/v1/notifications", 200, token)
+            request("/api/v1/notifications/unread-count", 200, token)
             request("/api/v1/notifications", 401, None, body)
             request("/api/v1/notifications", 403, token, body)
             if not receipt or request("/api/v1/notifications", 202, sender, body) != receipt:
