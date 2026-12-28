@@ -2,6 +2,16 @@
 
 One Linux image verifies access tokens for HTTP services in any language. Each replica gets its own Envoy instance, expected audience, route list and mTLS identity. All runtime JWT verification lives here. Backends implement their own permissions and data ownership.
 
+**1.2.0** reads gateway durations once at startup. Recreate Envoy after changing its environment. Existing deployments inherit the original defaults. Use a positive Go duration between 1 ms and 24 hours.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `ENVOY_CONNECT_TIMEOUT` | 3s | Connect to the upstream |
+| `ENVOY_HEADER_TIMEOUT` | 5s | Receive request headers |
+| `ENVOY_REQUEST_TIMEOUT` | 30s | Receive the complete request |
+| `ENVOY_ROUTE_TIMEOUT` | 20s | Wait for the upstream response |
+| `ENVOY_IDLE_TIMEOUT` | 60s | Close idle connections |
+
 **1.1.0** keeps production routes limited to health paths unless a protected method explicitly sets `"production":true`. The notification POST and four authenticated inbox routes opt in. Public business routes remain prohibited. The development issuer, local CA and static signing key must stay out of production.
 
 Follow [a notification POST from port 8001 to the Go response](https://github.com/shafeeqraza/go-notification-microservice/blob/main/docs/request-walkthrough.md). With both checkouts available offline, open `../notification-service/docs/request-walkthrough.md`. For the sidecar alone, start with [the filter execution order](docs/architecture.md#trace-a-protected-post).
@@ -13,7 +23,7 @@ Run from this directory with Go 1.27.4, Python 3.10+ and Docker Compose using Li
 ```sh
 go test ./...
 go vet ./...
-docker build -t pmf-auth-sidecar:1.1.0 .
+docker build -t pmf-auth-sidecar:1.2.0 .
 python tests/run.py
 ```
 

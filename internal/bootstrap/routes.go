@@ -63,7 +63,7 @@ func buildRoute(path, method, mode, allow string) object {
 	if method != "" {
 		match["headers"] = []object{{"name": ":method", "string_match": object{"exact": method}}}
 	}
-	item := object{"match": match, "route": object{"cluster": "api", "timeout": "20s"},
+	item := object{"match": match, "route": object{"cluster": "api"},
 		"metadata": object{"filter_metadata": object{"pmf": object{"mode": mode, "allow": allow}}}}
 	if mode == "protected" {
 		item["typed_per_filter_config"] = object{jwtFilter: object{"@type": "type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig", "requirement_name": "access"}}

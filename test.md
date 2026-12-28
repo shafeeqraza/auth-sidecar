@@ -1,5 +1,10 @@
 # Auth Sidecar test results
 
+## Configurable gateway deadlines · 2026-12-28
+
+- PASS. Go unit tests, vet, Linux race checks and the local 1.2.0 image build. The [timeout tests](internal/bootstrap/timings_test.go) check the five existing defaults, zero rejection and millisecond overrides.
+- PASS. The isolated two-consumer Compose suite used the same image with the notification API and Python fixture. It verified authentication, isolation, unavailable upstream responses and production routes. The test database reached clean schema 7. No deployed sidecar was replaced.
+
 ## Stage 08 inbox compatibility · 2026-12-28
 
 PASS. Go unit and architecture tests, integration-tagged vet and the [isolated two-consumer Compose suite](tests/run.py). The [Go verifier](tests/sidecar_test.go) passed in 21.300 s. It exercised both read-state routes with a real notification ID and server cutoff, verified 404 for another user and 400 for query overrides. After switching to production mode with the temporary test issuer, the harness verified 401 for anonymous listing, 200 for authenticated listing and unread count, and the original receipt on POST replay. Production token generation remained disabled.

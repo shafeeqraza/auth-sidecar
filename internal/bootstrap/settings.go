@@ -11,6 +11,7 @@ import (
 )
 
 type options struct {
+	Timings
 	Host, Issuer, Audience, Kid string
 	Port, Limit                 int
 	Age, Skew                   int64
@@ -61,6 +62,15 @@ func loadSettings(getenv func(string) string, readFile func(string) ([]byte, err
 	if err = json.Unmarshal(routes, &list); err != nil {
 		return c, err
 	}
+	c.Timings, err = loadTimings(getenv)
+	if err != nil {
+		return c, err
+	}
 	c.Routes, err = compileRoutes(list, env == "development")
+	for _, item := range c.Routes {
+		if route, ok := item["route"].(object); ok {
+			route["timeout"] = c.RouteTimeout
+		}
+	}
 	return c, err
 }

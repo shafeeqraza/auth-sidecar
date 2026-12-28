@@ -14,7 +14,7 @@ API = ROOT.parent / "notification-service"
 
 def run():
     project = "pmf-auth-test-" + secrets.token_hex(16)
-    image = os.getenv("SIDECAR_IMAGE", "pmf-auth-sidecar:1.1.0")
+    image = os.getenv("SIDECAR_IMAGE", "pmf-auth-sidecar:1.2.0")
     with tempfile.TemporaryDirectory(prefix=project) as tmp:
         env = dict({k: v for k, v in os.environ.items() if k.upper() in {"PROGRAMFILES","PROGRAMFILES(X86)","PROGRAMDATA","PROGRAMW6432","COMSPEC","PATH","SYSTEMROOT","HOME","USERPROFILE","APPDATA","LOCALAPPDATA","TEMP","TMP","TMPDIR","WINDIR","PATHEXT"}}, COMPOSE_PROJECT_NAME=project, APP_ENV="development",
                    PMF_KEY_DIR=Path(tmp).as_posix(), JWT_KEY_ID="pmf-auth-dev-01",

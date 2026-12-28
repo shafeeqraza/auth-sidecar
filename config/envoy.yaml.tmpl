@@ -22,9 +22,9 @@ static_resources:
           path_with_escaped_slashes_action: REJECT_REQUEST
           common_http_protocol_options:
             headers_with_underscores_action: REJECT_REQUEST
-            idle_timeout: 60s
-          request_headers_timeout: 5s
-          request_timeout: 30s
+            idle_timeout: {{.IdleTimeout}}
+          request_headers_timeout: {{.HeaderTimeout}}
+          request_timeout: {{.RequestTimeout}}
           max_request_headers_kb: 16
           route_config:
             name: api
@@ -97,7 +97,7 @@ static_resources:
   - name: api
     type: STRICT_DNS
     dns_lookup_family: V4_ONLY
-    connect_timeout: 3s
+    connect_timeout: {{.ConnectTimeout}}
     load_assignment:
       cluster_name: api
       endpoints:
