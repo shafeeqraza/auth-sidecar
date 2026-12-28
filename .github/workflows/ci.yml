@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: auth-sidecar
+    env:
+      SIDECAR_IMAGE: pmf-auth-sidecar:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: auth-sidecar
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: auth-sidecar/go.mod
+          cache-dependency-path: auth-sidecar/go.mod
+      - run: go mod verify
+      - run: go vet -tags=integration ./...
+      - run: go test -count=1 ./...
+      - run: go build ./...
+      - name: Build sidecar image
+        run: docker build -t "$SIDECAR_IMAGE" .
+      - name: Check out the notification API for the two-consumer test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: shafeeqraza/go-notification-microservice
+          ref: 1239209a8963308ed73e4b884be95100e3761788
+          path: notification-service
+          persist-credentials: false
+      - name: Test authentication with Go and Python consumers
+        run: python3 tests/run.py

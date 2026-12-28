@@ -1,5 +1,10 @@
 # Auth Sidecar test results
 
+## GitHub Actions CI · 2026-12-28
+
+- PASS locally. Actionlint v1.7.9 validated the [workflow](.github/workflows/ci.yml). Module verification, integration-tagged vet, unit and architecture tests, Go build and Docker build passed.
+- PASS. The [two-consumer suite](tests/run.py) used notification commit `1239209` and the same sidecar image for both consumers. The Go verifier passed in 25.298 s. Outage, production restart and cleanup checks passed.
+
 ## Configurable gateway deadlines · 2026-12-28
 
 - PASS. Go unit tests, vet, Linux race checks and the local 1.2.0 image build. The [timeout tests](internal/bootstrap/timings_test.go) check the five existing defaults, zero rejection and millisecond overrides.
